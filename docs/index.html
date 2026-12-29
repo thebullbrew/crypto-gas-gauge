@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Gas Gauge — Blockchain Gas Costs: Ethereum vs Base vs Polygon vs Arbitrum</title>
+<meta name="description" content="The Gas Gauge: the same Blockchain contract or NFT mint costed honestly on Ethereum, Base, Polygon and Arbitrum — gas, L1 data fees and bridge costs counted. Demo, not financial advice.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<meta name="theme-color" content="#201511">
+<style>
+  :root{
+    --bg:#201511; --bg2:#2a1c15; --surface:#31221a; --surface2:#3b2a20;
+    --ink:#f4ecdd; --muted:#c2ab90; --amber:#e09a3a; --amber2:#f2c274;
+    --copper:#c47b4a; --line:#5a4230; --bad:#e07a5f; --good:#9fc98a; --warn:#e6c15c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font-family:Georgia,'Times New Roman',serif; line-height:1.5;
+    background-image:radial-gradient(ellipse at 50% -10%, #54331d 0%, var(--bg) 55%);}
+  .wrap{max-width:880px; margin:0 auto; padding:28px 18px 60px;}
+  header{text-align:center; padding:26px 10px 8px; border-bottom:3px double var(--amber); margin-bottom:8px;}
+  .kicker{letter-spacing:.35em; text-transform:uppercase; font-size:11px; color:var(--amber2);}
+  h1{font-size:clamp(32px,7vw,52px); font-weight:700; letter-spacing:.02em; margin:8px 0 4px;}
+  h1 em{color:var(--amber2); font-style:italic;}
+  .sub{font-style:italic; color:var(--muted); font-size:clamp(14px,2.6vw,17px); max-width:660px; margin:6px auto 14px;}
+  .demo-tag{display:inline-block; border:1px solid var(--amber); color:var(--amber2); padding:2px 12px; font-size:11px; letter-spacing:.25em; text-transform:uppercase; border-radius:2px;}
+  h2{font-size:20px; color:var(--amber2); letter-spacing:.06em; margin:0 0 12px; text-transform:uppercase; font-weight:600;}
+  .card{background:linear-gradient(180deg,var(--surface2),var(--surface)); border:1px solid var(--line); border-top:3px solid var(--amber); padding:20px; margin:18px 0; box-shadow:0 10px 30px rgba(0,0,0,.45);}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px 20px;}
+  @media(max-width:620px){.grid{grid-template-columns:1fr;}}
+  label{display:block; font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:5px;}
+  input,select{width:100%; background:#140c08; border:1px solid var(--line); color:var(--ink); padding:10px 12px; font-family:Georgia,serif; font-size:17px; border-radius:2px;}
+  input:focus,select:focus{outline:1px solid var(--amber); border-color:var(--amber);}
+  .hint{font-size:12px; color:var(--muted); font-style:italic; margin-top:4px;}
+  .seal-wrap{text-align:center; padding:10px 0 2px;}
+  .seal{display:inline-block; border:3px double currentColor; border-radius:50%; width:172px; height:172px; transform:rotate(-7deg); padding:34px 12px 0; font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:17px; line-height:1.25;}
+  .seal small{display:block; font-size:10px; letter-spacing:.18em; margin-top:6px; font-weight:400;}
+  .seal.good{color:var(--good);} .seal.bad{color:var(--bad);} .seal.warn{color:var(--warn);}
+  .big{text-align:center; margin:14px 0 4px;}
+  .big .num{font-size:clamp(32px,8vw,52px); color:var(--amber2); font-weight:700;}
+  .big .lbl{font-size:12px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted);}
+  .vs{text-align:center; color:var(--muted); font-style:italic; margin-bottom:6px;}
+  table{width:100%; border-collapse:collapse; font-size:15px;}
+  th,td{padding:9px 8px; border-bottom:1px solid var(--line); text-align:right;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--muted); font-size:11px; letter-spacing:.15em; text-transform:uppercase; font-weight:400;}
+  tr.best td{color:var(--amber2); font-weight:700;}
+  .rows div{display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dotted var(--line); font-size:15px; gap:12px;}
+  .rows div span:last-child{font-weight:700; white-space:nowrap;}
+  .solver{background:#140c08; border:1px dashed var(--amber); padding:16px; text-align:center; margin-top:14px;}
+  .solver .num{font-size:30px; color:var(--amber2); font-weight:700;}
+  .note{font-size:13.5px; color:var(--muted); font-style:italic;}
+  .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  button{background:var(--amber); color:#201511; border:none; padding:11px 18px; font-family:Georgia,serif; font-size:14px; letter-spacing:.1em; text-transform:uppercase; cursor:pointer; border-radius:2px; font-weight:700;}
+  button.ghost{background:transparent; color:var(--amber2); border:1px solid var(--amber);}
+  button:hover{filter:brightness(1.12);}
+  .presets{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+  .presets button{font-size:12px; padding:8px 12px;}
+  footer{margin-top:30px; border-top:3px double var(--amber); padding-top:14px; font-size:12.5px; color:var(--muted); text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">The Bull Brew · Crypto Finance Series</div>
+    <h1>The Gas <em>Gauge</em></h1>
+    <p class="sub">Blockchain gas, read honestly — the same contract deployed, or the same NFT minted, on Ethereum, Base, Polygon and Arbitrum, with L1 data fees and the bridge toll counted.</p>
+    <span class="demo-tag">Demo · Sample Data · Not Financial Advice</span>
+  </header>
+
+  <div class="card">
+    <h2>The Job</h2>
+    <div class="presets">
+      <button type="button" class="ghost" data-op="1250000">Deploy an NFT contract</button>
+      <button type="button" class="ghost" data-op="950000">Deploy a token contract</button>
+      <button type="button" class="ghost" data-op="145000">Mint one NFT</button>
+      <button type="button" class="ghost" data-op="65000">Transfer an NFT</button>
+      <button type="button" class="ghost" data-op="180000">Token swap</button>
+      <button type="button" class="ghost" data-op="46000">Token approval</button>
+    </div>
+    <div class="grid">
+      <div><label>Gas used by one transaction (units)</label><input id="gasUnits" type="number" min="21000" step="1" value="145000"><div class="hint">Every chain runs the same code, so the gas units are the same — what changes is the price of a unit.</div></div>
+      <div><label>How many of these transactions?</label><input id="txCount" type="number" min="1" step="1" value="500"><div class="hint">One deploy, or five hundred mints. Volume is what makes the bridge toll worth paying — or not.</div></div>
+    </div>
+    <p class="note" style="margin-top:12px;">The gas prices and token prices below are clearly-labeled sample figures for the demo, not a live feed. Gas moves by the minute — put in the numbers your wallet or a gas tracker shows you right now.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ethereum — Mainnet</h2>
+    <div class="grid">
+      <div><label>Gas price (gwei)</label><input id="ethGwei" type="number" min="0" step="any" value="22"></div>
+      <div><label>ETH price (USD)</label><input id="ethPrice" type="number" min="0" step="any" value="3100"></div>
+    </div>
+    <p class="note" style="margin-top:10px;">No bridge, no L1 data fee, no second network to watch. You pay full price for the original chain's security and audience — the gauge shows exactly how full.</p>
+  </div>
+
+  <div class="card">
+    <h2>Base — Ethereum L2</h2>
+    <div class="grid">
+      <div><label>Gas price (gwei)</label><input id="baseGwei" type="number" min="0" step="any" value="0.06"></div>
+      <div><label>ETH price (USD)</label><input id="basePrice" type="number" min="0" step="any" value="3100"></div>
+      <div><label>L1 data fee per transaction (USD)</label><input id="baseL1" type="number" min="0" step="any" value="0.02"><div class="hint">L2s still pay Ethereum to post their data. Small per transaction, never zero.</div></div>
+      <div><label>One-time bridge-in cost (USD)</label><input id="baseBridge" type="number" min="0" step="any" value="12"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Arbitrum — Ethereum L2</h2>
+    <div class="grid">
+      <div><label>Gas price (gwei)</label><input id="arbGwei" type="number" min="0" step="any" value="0.1"></div>
+      <div><label>ETH price (USD)</label><input id="arbPrice" type="number" min="0" step="any" value="3100"></div>
+      <div><label>L1 data fee per transaction (USD)</label><input id="arbL1" type="number" min="0" step="any" value="0.03"></div>
+      <div><label>One-time bridge-in cost (USD)</label><input id="arbBridge" type="number" min="0" step="any" value="15"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Polygon — Sidechain</h2>
+    <div class="grid">
+      <div><label>Gas price (gwei)</label><input id="polyGwei" type="number" min="0" step="any" value="250"></div>
+      <div><label>POL price (USD)</label><input id="polyPrice" type="number" min="0" step="any" value="0.38"><div class="hint">Polygon's gwei number looks enormous and means little — its token is priced in cents, not thousands.</div></div>
+      <div><label>One-time bridge-in cost (USD)</label><input id="polyBridge" type="number" min="0" step="any" value="18"></div>
+    </div>
+    <div class="btns">
+      <button id="saveBtn" class="ghost" type="button">Save my numbers</button>
+      <button id="copyBtn" type="button">Copy the gauge</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>The Gauge Reading</h2>
+    <div class="seal-wrap"><div class="seal warn" id="seal">—<small>The Gas Gauge</small></div></div>
+    <div class="big"><div class="num" id="bestTotal">—</div><div class="lbl">Cheapest all-in total — bridge counted</div></div>
+    <p class="vs" id="vsLine"></p>
+    <div class="rows">
+      <div><span>Ethereum cost per transaction</span><span id="rEthTx">—</span></div>
+      <div><span>Cheapest chain cost per transaction</span><span id="rBestTx">—</span></div>
+      <div><span>Saving per transaction vs Ethereum</span><span id="rSaveTx">—</span></div>
+      <div><span>Total saving on the whole job vs Ethereum</span><span id="rSaveTotal">—</span></div>
+      <div><span>How many times cheaper than Ethereum (all-in)</span><span id="rMultiple">—</span></div>
+    </div>
+    <div class="solver">
+      <div style="font-size:11px; letter-spacing:.25em; text-transform:uppercase; color:var(--muted);">Transactions before the cheapest chain's bridge pays for itself</div>
+      <div class="num" id="beTx">—</div>
+      <div class="note" id="beNote"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Four Chains, Priced</h2>
+    <table>
+      <tr><th>Chain</th><th>Gas price</th><th>Cost / tx</th><th>Bridge (once)</th><th>All-in total</th><th>Vs Ethereum</th></tr>
+      <tbody id="chainBody"></tbody>
+    </table>
+    <p class="note" id="edgeNote" style="margin-top:12px;"></p>
+  </div>
+
+  <div class="card">
+    <h2>What If Ethereum Gas Spikes?</h2>
+    <table>
+      <tr><th>Ethereum gas price</th><th>Ethereum / tx</th><th>Ethereum total</th><th>Cheapest alternative total</th><th>You save</th></tr>
+      <tbody id="sensBody"></tbody>
+    </table>
+    <p class="note" style="margin-top:10px;">Only Ethereum's gas price moves in this table; the other chains stay at the prices you entered. Mainnet congestion is the tax you pay for doing business at rush hour.</p>
+  </div>
+
+  <div class="card">
+    <h2>How the gauge works</h2>
+    <p class="note" style="font-style:normal; color:var(--ink); font-size:14.5px;">
+      Cost per transaction = gas units × gas price (in gwei, one-billionth of the native token) × the token's
+      dollar price, plus the L1 data fee on chains that post their data back to Ethereum. The all-in total
+      multiplies that by your transaction count and adds the one-time bridge cost of getting funds onto the
+      chain — the toll most comparisons quietly leave out. That is why the gauge can flip: on a single deploy,
+      the bridge can cost more than the gas it saves, and Ethereum wins by doing nothing clever. On five
+      hundred mints, the same bridge is a rounding error and the cheap chain wins by a mile. Cheap gas is a
+      volume business. The gauge never connects a wallet and never sends a transaction — it reads prices,
+      nothing more.
+    </p>
+  </div>
+
+  <footer>
+    Demo calculator with sample and user-entered figures only. No wallet connects, no keys, no funds move, no transaction is sent, and no chain is endorsed here. Gas and token prices move constantly — verify live figures before acting. Testnet / demo mode only. Not financial advice.
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FIELDS = ["gasUnits","txCount","ethGwei","ethPrice","baseGwei","basePrice","baseL1","baseBridge","arbGwei","arbPrice","arbL1","arbBridge","polyGwei","polyPrice","polyBridge"];
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+const money = v => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits: v !== 0 && Math.abs(v) < 10 ? 3 : 2});
+const money0 = v => (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0});
+
+function chains(ethGweiOverride){
+  const gas = Math.max(0, num("gasUnits"));
+  const n = Math.max(1, Math.round(num("txCount")));
+  const mk = (name, gwei, price, l1, bridge) => {
+    const perTx = gas * gwei * 1e-9 * price + l1;
+    return { name, gwei, perTx, bridge, total: perTx * n + bridge };
+  };
+  return [
+    mk("Ethereum", ethGweiOverride !== undefined ? ethGweiOverride : Math.max(0, num("ethGwei")), Math.max(0, num("ethPrice")), 0, 0),
+    mk("Base", Math.max(0, num("baseGwei")), Math.max(0, num("basePrice")), Math.max(0, num("baseL1")), Math.max(0, num("baseBridge"))),
+    mk("Arbitrum", Math.max(0, num("arbGwei")), Math.max(0, num("arbPrice")), Math.max(0, num("arbL1")), Math.max(0, num("arbBridge"))),
+    mk("Polygon", Math.max(0, num("polyGwei")), Math.max(0, num("polyPrice")), 0, Math.max(0, num("polyBridge")))
+  ];
+}
+
+function calc(){
+  const cs = chains();
+  const n = Math.max(1, Math.round(num("txCount")));
+  const eth = cs[0];
+  const sorted = [...cs].sort((a,b) => a.total - b.total);
+  const best = sorted[0];
+  const saving = eth.total - best.total;
+  const savingPct = eth.total > 0 ? saving / eth.total * 100 : 0;
+
+  let seal, cls;
+  if (num("gasUnits") <= 0) { seal = "NO JOB ENTERED"; cls = "bad"; }
+  else if (best.name === "Ethereum") { seal = "STAY ON ETHEREUM"; cls = "warn"; }
+  else if (savingPct < 10) { seal = "CLOSE CALL"; cls = "warn"; }
+  else { seal = best.name.toUpperCase() + " WINS ON COST"; cls = "good"; }
+
+  const s = $("seal");
+  s.className = "seal " + cls;
+  s.innerHTML = seal + "<small>The Gas Gauge</small>";
+
+  $("bestTotal").textContent = money(best.total);
+  $("vsLine").textContent = best.name + " runs the whole job for " + money(best.total) + " against Ethereum's " + money(eth.total) + " — across " + n.toLocaleString("en-US") + " transaction" + (n === 1 ? "" : "s") + ".";
+  $("rEthTx").textContent = money(eth.perTx);
+  $("rBestTx").textContent = money(best.perTx) + " (" + best.name + ")";
+  $("rSaveTx").textContent = money(eth.perTx - best.perTx);
+  $("rSaveTotal").textContent = money0(saving);
+  $("rMultiple").textContent = best.total > 0 && eth.total > 0 ? (eth.total / best.total).toLocaleString("en-US",{maximumFractionDigits:1}) + "×" : "—";
+
+  // Break-even: transactions before best chain's bridge is covered by per-tx saving
+  if (best.name === "Ethereum") {
+    $("beTx").textContent = "No bridge needed";
+    $("beNote").textContent = "Ethereum is already the cheapest road at this volume — there is no bridge toll to earn back.";
+  } else if (eth.perTx - best.perTx <= 0) {
+    $("beTx").textContent = "Never";
+    $("beNote").textContent = best.name + " costs more per transaction than Ethereum at the prices entered, so no volume makes its bridge pay for itself.";
+  } else {
+    const be = Math.max(1, Math.ceil(best.bridge / (eth.perTx - best.perTx)));
+    $("beTx").textContent = be.toLocaleString("en-US") + " tx";
+    $("beNote").textContent = "Each transaction on " + best.name + " saves " + money(eth.perTx - best.perTx) + " against Ethereum, so the " + money0(best.bridge) + " bridge is covered after " + be.toLocaleString("en-US") + " transaction" + (be === 1 ? "" : "s") + ". Your job is " + n.toLocaleString("en-US") + " — " + (n >= be ? "comfortably past the line." : "short of the line, which is why the totals above are close.");
+  }
+
+  $("chainBody").innerHTML = cs.map(c => {
+    const vs = eth.total > 0 ? (c.total === eth.total ? "—" : (c.total < eth.total ? "saves " : "costs ") + money0(Math.abs(eth.total - c.total))) : "—";
+    return "<tr" + (c.name === best.name ? " class=\"best\"" : "") + "><td>" + c.name + "</td><td>" + c.gwei.toLocaleString("en-US",{maximumFractionDigits:2}) + " gwei</td><td>" + money(c.perTx) + "</td><td>" + money0(c.bridge) + "</td><td>" + money(c.total) + "</td><td>" + vs + "</td></tr>";
+  }).join("");
+  $("edgeNote").textContent = "The bold row is the cheapest all-in road at your volume. Per-transaction cost alone would crown a different winner on small jobs — the bridge is the difference between a cheap chain and a cheap job.";
+
+  const levels = [5, 10, 20, 40, 80];
+  $("sensBody").innerHTML = levels.map(g => {
+    const alt = chains(g);
+    const e = alt[0];
+    const b = [...alt].sort((a,b2) => a.total - b2.total)[0];
+    const altBest = b.name === "Ethereum" ? sorted[1] : b;
+    return "<tr><td>" + g + " gwei</td><td>" + money(e.perTx) + "</td><td>" + money(e.total) + "</td><td>" + money(altBest.total) + " (" + altBest.name + ")</td><td>" + money0(Math.max(0, e.total - altBest.total)) + "</td></tr>";
+  }).join("");
+
+  return { seal, bestName: best.name, bestTotal: best.total, ethTotal: eth.total, saving };
+}
+
+document.querySelectorAll("[data-op]").forEach(b => b.addEventListener("click", () => {
+  $("gasUnits").value = b.getAttribute("data-op");
+  run();
+}));
+
+let last = null;
+function run(){ last = calc(); }
+FIELDS.forEach(id => { if ($(id)) $(id).addEventListener("input", run); });
+$("saveBtn").addEventListener("click", () => {
+  const data = {}; FIELDS.forEach(id => data[id] = $(id).value);
+  try { localStorage.setItem("crypto-gas-gauge", JSON.stringify(data)); } catch(e) {}
+  $("saveBtn").textContent = "Saved ✓"; setTimeout(() => $("saveBtn").textContent = "Save my numbers", 1500);
+});
+$("copyBtn").addEventListener("click", () => {
+  if (!last) return;
+  const txt = "The Gas Gauge — Blockchain gas comparison: cheapest road is " + last.bestName + " at " + money(last.bestTotal) + " all-in vs Ethereum " + money(last.ethTotal) + ", saving " + money0(last.saving) + ". Seal: " + last.seal + ". (Demo calculator, sample prices — not financial advice.)";
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  $("copyBtn").textContent = "Copied ✓"; setTimeout(() => $("copyBtn").textContent = "Copy the gauge", 1500);
+});
+try {
+  const saved = JSON.parse(localStorage.getItem("crypto-gas-gauge") || "null");
+  if (saved) FIELDS.forEach(id => { if (saved[id] !== undefined && $(id)) $(id).value = saved[id]; });
+} catch(e) {}
+run();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
